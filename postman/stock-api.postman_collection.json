@@ -1,0 +1,363 @@
+{
+  "info": {
+    "name": "API Gestion de Stock - Scénarios",
+    "description": "Collection permettant de rejouer les 9 scénarios du cahier des charges dans l'ordre sur une base fraîchement installée et seedée.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000" },
+    { "key": "created_store_id", "value": "" },
+    { "key": "created_article_id", "value": "" },
+    { "key": "created_seller_id", "value": "" },
+    { "key": "other_store_seller_id", "value": "3" },
+    { "key": "destination_store_id", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "1a. Créer un magasin",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Magasin créé (201)', function () { pm.response.to.have.status(201); });",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('created_store_id', json.data.id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"MAG-BDX\",\n  \"name\": \"Magasin Bordeaux Lac\",\n  \"address\": \"10 Avenue des Quarante Journaux, 33300 Bordeaux\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/stores",
+          "host": ["{{base_url}}"],
+          "path": ["api", "stores"]
+        }
+      }
+    },
+    {
+      "name": "1b. Créer un article",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Article créé (201)', function () { pm.response.to.have.status(201); });",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('created_article_id', json.data.id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sku\": \"ART-SCEN-001\",\n  \"name\": \"SSD NVMe 1To\",\n  \"description\": \"Disque SSD haute performance PCIe 4.0\",\n  \"price\": 9900\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/articles",
+          "host": ["{{base_url}}"],
+          "path": ["api", "articles"]
+        }
+      }
+    },
+    {
+      "name": "1c. Créer un vendeur",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Vendeur créé (201)', function () { pm.response.to.have.status(201); });",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('created_seller_id', json.data.id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"store_id\": {{created_store_id}},\n  \"first_name\": \"Julie\",\n  \"last_name\": \"Mercier\",\n  \"email\": \"julie.mercier@exemple.fr\",\n  \"is_active\": true\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/sellers",
+          "host": ["{{base_url}}"],
+          "path": ["api", "sellers"]
+        }
+      }
+    },
+    {
+      "name": "2. Approvisionner le magasin en cet article",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Approvisionnement enregistré (201)', function () { pm.response.to.have.status(201); });",
+              "const json = pm.response.json();",
+              "pm.test('Stock après approvisionnement = 10', function () {",
+              "  pm.expect(json.data.movements[0].stock_after).to.eql(10);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"store_id\": {{created_store_id}},\n  \"article_id\": {{created_article_id}},\n  \"quantity\": 10,\n  \"low_stock_threshold\": 3,\n  \"reason\": \"Approvisionnement initial Bordeaux\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/stock-operations/supply",
+          "host": ["{{base_url}}"],
+          "path": ["api", "stock-operations", "supply"]
+        }
+      }
+    },
+    {
+      "name": "3. Consulter le stock du magasin",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Consultation stock OK (200)', function () { pm.response.to.have.status(200); });",
+              "const json = pm.response.json();",
+              "pm.test('Article présent avec quantité 10', function () {",
+              "  pm.expect(json.data[0].quantity).to.eql(10);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/stores/{{created_store_id}}/stocks",
+          "host": ["{{base_url}}"],
+          "path": ["api", "stores", "{{created_store_id}}", "stocks"]
+        }
+      }
+    },
+    {
+      "name": "4. Enregistrer une vente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Vente enregistrée (201)', function () { pm.response.to.have.status(201); });",
+              "const json = pm.response.json();",
+              "pm.test('Stock après vente = 6', function () {",
+              "  pm.expect(json.data.movements[0].stock_after).to.eql(6);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"store_id\": {{created_store_id}},\n  \"article_id\": {{created_article_id}},\n  \"seller_id\": {{created_seller_id}},\n  \"quantity\": 4,\n  \"reason\": \"Vente client comptoir\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/stock-operations/sale",
+          "host": ["{{base_url}}"],
+          "path": ["api", "stock-operations", "sale"]
+        }
+      }
+    },
+    {
+      "name": "5. Tenter de vendre plus que le stock disponible (refus)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Vente refusée (422)', function () { pm.response.to.have.status(422); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"store_id\": {{created_store_id}},\n  \"article_id\": {{created_article_id}},\n  \"seller_id\": {{created_seller_id}},\n  \"quantity\": 50,\n  \"reason\": \"Tentative de vente excessive\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/stock-operations/sale",
+          "host": ["{{base_url}}"],
+          "path": ["api", "stock-operations", "sale"]
+        }
+      }
+    },
+    {
+      "name": "6. Tenter une vente par un vendeur d'un autre magasin (refus)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Vente refusée pour vendeur autre magasin (422)', function () { pm.response.to.have.status(422); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"store_id\": {{created_store_id}},\n  \"article_id\": {{created_article_id}},\n  \"seller_id\": {{other_store_seller_id}},\n  \"quantity\": 1,\n  \"reason\": \"Vendeur d'un autre magasin\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/stock-operations/sale",
+          "host": ["{{base_url}}"],
+          "path": ["api", "stock-operations", "sale"]
+        }
+      }
+    },
+    {
+      "name": "7. Transférer une quantité vers un autre magasin",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Transfert réussi (201)', function () { pm.response.to.have.status(201); });",
+              "const json = pm.response.json();",
+              "pm.test('Deux mouvements générés', function () {",
+              "  pm.expect(json.data.movements).to.have.lengthOf(2);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"source_store_id\": {{created_store_id}},\n  \"destination_store_id\": {{destination_store_id}},\n  \"article_id\": {{created_article_id}},\n  \"quantity\": 3,\n  \"reason\": \"Transfert vers Paris Centre\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/stock-operations/transfer",
+          "host": ["{{base_url}}"],
+          "path": ["api", "stock-operations", "transfer"]
+        }
+      }
+    },
+    {
+      "name": "8. Tenter un transfert impossible (refus)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Transfert impossible refusé (422)', function () { pm.response.to.have.status(422); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"source_store_id\": {{created_store_id}},\n  \"destination_store_id\": {{destination_store_id}},\n  \"article_id\": {{created_article_id}},\n  \"quantity\": 999,\n  \"reason\": \"Transfert impossible (stock insuffisant)\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/stock-operations/transfer",
+          "host": ["{{base_url}}"],
+          "path": ["api", "stock-operations", "transfer"]
+        }
+      }
+    },
+    {
+      "name": "9. Consulter l'historique des opérations de l'article dans le magasin",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Historique consulté (200)', function () { pm.response.to.have.status(200); });",
+              "const json = pm.response.json();",
+              "pm.test('Contient les 3 mouvements valides', function () {",
+              "  pm.expect(json.data).to.have.lengthOf(3);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/stores/{{created_store_id}}/articles/{{created_article_id}}/movements",
+          "host": ["{{base_url}}"],
+          "path": ["api", "stores", "{{created_store_id}}", "articles", "{{created_article_id}}", "movements"]
+        }
+      }
+    }
+  ]
+}
